@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Scan } from '../api/api'
 import { errorText } from '../api/errors'
+import { clearDraft } from '../lib/draft'
 import { go, useApp } from './context'
 import { BlobImage, Confirm, PhotoInput } from './parts'
 import { RecipeForm } from './RecipeForm'
@@ -53,7 +54,7 @@ export function ScanReview({ id }: { id: string }) {
     void poll()
     return () => { live = false; clearTimeout(timer) }
   }, [api, id])
-  const remove = async () => { try { await api.discardScan(scan!); toast('הסריקה נמחקה'); go('scan', true) } catch (e) { toast(errorText(e)) } }
+  const remove = async () => { try { await api.discardScan(scan!); clearDraft(`scan/${id}`); toast('הסריקה נמחקה'); go('scan', true) } catch (e) { toast(errorText(e)) } }
   const again = async () => { setBusy(true); try { const next = await api.startScan(images); await api.discardScan(scan!).catch(() => undefined); go(`scan/${next}`, true) } catch (e) { toast(errorText(e)); setBusy(false) } }
 
   if (!scan || scan.status === 'pending') return <div className="busy"><div className="spin" /><h2>{scan ? 'קורא את העמודים' : 'טוען'}</h2>{scan && <p>זה לוקח עד דקה או שתיים. אפשר לעבור למסך אחר, והסריקה תחכה לך במסך הראשי.</p>}{error && <p className="warn" role="alert">{error}</p>}</div>

@@ -62,6 +62,9 @@ try {
     const [q] = await Promise.all([v.waitForRequest(/auth\/v1\/authorize/), button(v, 'כניסה עם Google').click()]); assert.match(q.url(), /provider=google/); await v.context().close()
   })
   const f = await open(friend)
+  await step('a dead invite explains itself and lets you paste another', async () => {
+    await f.goto(base + '?join=dead'); await f.getByLabel('השם שיופיע על המתכונים שלך').fill('יואב'); await button(f, 'הצטרפות').click(); await f.getByText('קישור ההזמנה לא תקף').waitFor(); await f.getByLabel('קישור ההזמנה').waitFor()
+  })
   await step('a friend joins by link', async () => { await f.goto(link); await f.getByLabel('השם שיופיע על המתכונים שלך').fill('יואב'); await button(f, 'הצטרפות').click(); await f.getByText('עוד אין מתכונים').waitFor() })
   await step('the friend adds a recipe with a photo', async () => {
     await f.goto(base + '#/new'); await f.getByLabel('שם המתכון').fill('סטייק'); await button(f, 'בקר').click(); await f.locator('input[type=file]').setInputFiles(file); await f.getByAltText('תמונת המתכון').waitFor()

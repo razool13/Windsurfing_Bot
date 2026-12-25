@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { filterRecipes } from '../domain/search'
 import { formatMinutes, totalMinutes } from '../domain/time'
 import { CATEGORIES, METHODS, type Category, type Method, type Recipe } from '../domain/types'
-import { latestDraft } from '../lib/draft'
+import { clearDraft, latestDraft } from '../lib/draft'
 import { useApp } from './context'
-import { RecipeImage } from './parts'
+import { Confirm, RecipeImage } from './parts'
 import { ScanLinks } from './Scan'
 
 export const average = (r: Recipe) => (r.cooks.length ? (r.cooks.reduce((a, c) => a + c.rating, 0) / r.cooks.length).toFixed(1) : '')
@@ -19,7 +19,7 @@ export function Home() {
   const [f, setF] = useState(remembered)
   const set = (x: Partial<typeof f>) => { remembered = { ...f, ...x }; setF(remembered) }
   const shown = filterRecipes(recipes, { q: f.q, method: f.method || undefined, category: f.category || undefined, maxMinutes: f.max || undefined, mineId: f.mine ? userId : undefined })
-  const draft = latestDraft()
+  const [draft, setDraft] = useState(latestDraft)
   return <>
     <header className="top"><h1>ספר הבישול שלנו</h1><input className="in" type="search" aria-label="חיפוש" placeholder="חיפוש לפי שם או מצרך" value={f.q} onChange={e => set({ q: e.target.value })} /></header>
     <div className="chips" role="group" aria-label="סינון לפי שיטה">
@@ -32,7 +32,7 @@ export function Home() {
         <select className="in" aria-label="קטגוריה" value={f.category} onChange={e => set({ category: e.target.value as Category | '' })}><option value="">כל הקטגוריות</option>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select>
         <select className="in" aria-label="זמן כולל" value={f.max} onChange={e => set({ max: +e.target.value })}><option value={0}>כל זמן</option>{[30, 60, 180, 360].map(m => <option key={m} value={m}>עד {formatMinutes(m)}</option>)}</select>
       </div>
-      {draft && <a className="step link" href={`#/${draft.key}`}><b>יש טיוטה שלא נשמרה: {draft.draft.title || 'בלי שם'}</b><span>להמשך העריכה</span></a>}
+      {draft && <div className="step"><a className="link" href={`#/${draft.key}`}><b>יש טיוטה שלא נשמרה: {draft.draft.title || 'בלי שם'}</b> <span>להמשך העריכה</span></a><Confirm className="quiet" label="מחיקת הטיוטה" question="למחוק את הטיוטה?" onYes={async () => { clearDraft(draft.key); setDraft(latestDraft()) }} /></div>}
       <ScanLinks />
       <div className="grid">{shown.map(r => <a key={r.id} className="card" href={`#/r/${r.id}`}><RecipeImage recipe={r} /><div>
         <h2>{r.title}</h2><p className="meta"><span>{methodsOf(r)}</span>{totalMinutes(r) > 0 && <span>{formatMinutes(totalMinutes(r))}</span>}{average(r) && <span>★ {average(r)}</span>}<span>{r.ownerId === userId ? 'המתכון שלי' : `מאת ${r.ownerName}`}</span></p></div></a>)}</div>

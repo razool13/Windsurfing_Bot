@@ -155,6 +155,16 @@ test('export downloads every recipe', async p => {
   const j = JSON.parse(readFileSync(await d.path(), 'utf8')); assert.equal(j.recipes.length, 7); assert.match(d.suggestedFilename(), /^cookbook-.*\.json$/)
 })
 
+test('review: deleting an edited scan leaves no dead draft', async p => {
+  await p.goto(base + '#/scan'); await p.locator('input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG }); await button(p, 'קריאת המתכון').click()
+  await p.getByLabel('שם המתכון').fill('שיניתי', { timeout: 9000 }); await button(p, 'מחיקת הסריקה').click(); await button(p, 'כן, למחוק').click(); await p.getByText('הסריקה נמחקה').waitFor()
+  await p.goto(base); await p.locator('.card').first().waitFor(); assert.equal(await p.getByText('טיוטה שלא נשמרה').count(), 0)
+})
+test('review: a draft can be thrown away from the main screen', async p => {
+  await newRecipe(p); await p.getByLabel('שם המתכון').fill('מיותר'); await p.goto(base); await p.getByText('טיוטה שלא נשמרה').waitFor()
+  await button(p, 'מחיקת הטיוטה').click(); await button(p, 'כן, למחוק').click(); await p.getByText('טיוטה שלא נשמרה').waitFor({ state: 'detached' })
+})
+
 test('an unknown recipe link explains itself', async p => { await p.goto(base + '#/r/nope'); await p.getByText('המתכון לא נמצא').waitFor() })
 
 for (const [width, scheme] of [[360, 'light'], [360, 'dark'], [1280, 'light']]) test(`nothing overflows at ${width}px, ${scheme}`, async p => {

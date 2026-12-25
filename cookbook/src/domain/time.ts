@@ -6,7 +6,7 @@ export const totalMinutes = (r: { steps: Step[] }): number => r.steps.reduce((su
 
 export function formatMinutes(n: number): string {
   if (n < 60) return `${n} דק׳`
-  const h = Math.floor(n / 60), m = Math.round(n % 60)
+  const whole = Math.round(n), h = Math.floor(whole / 60), m = whole % 60
   if (m) return `${h}:${String(m).padStart(2, '0')} שעות`
   return h === 1 ? 'שעה' : `${h} שעות`
 }

@@ -47,3 +47,4 @@ test.each([
 ])('%s → %s, with a Hebrew message', (m, code) => {
   const e = toApiError({ message: m }); expect(e.code).toBe(code); expect(errorText(e)).toMatch(/[א-ת]/); expect(errorText(e)).not.toContain('boom')
 })
+test('a paused server is told apart from no network', () => expect(toApiError({ message: 'x', status: 540 }).code).toBe('paused'))

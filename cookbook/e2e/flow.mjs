@@ -1,7 +1,7 @@
 // Walks the built app (demo mode) in a phone-sized browser. Usage: node e2e/flow.mjs [name filter]
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { build, preview } from 'vite'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -143,6 +143,16 @@ test('scan: no more than 6 pages, and a file that is not a picture is refused', 
   await p.goto(base + '#/scan'); const f = p.locator('input[type=file][multiple]')
   await f.setInputFiles(Array.from({ length: 7 }, (_, i) => ({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG }))); await p.getByText('אפשר עד 6 תמונות').waitFor(); assert.equal(await p.locator('.pages img').count(), 6)
   await button(p, 'הסרת עמוד 6').click(); await f.setInputFiles({ name: 'x.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('nope') }); await p.getByText('לא הצלחנו לפתוח את התמונה').waitFor()
+})
+
+test('recipes and photos open without a network after a visit', async (p, ctx) => {
+  await p.goto(base); await p.locator('.card').first().waitFor(); await p.evaluate(() => navigator.serviceWorker.ready)
+  await p.reload(); await p.locator('.card').first().waitFor(); await ctx.setOffline(true); await p.reload()
+  await p.getByRole('link', { name: /בריסקט מעושן/ }).click(); await p.getByText('עוטפים בנייר קצבים').waitFor()
+}, { serviceWorkers: 'allow' })
+test('export downloads every recipe', async p => {
+  await p.goto(base + '#/group'); const [d] = await Promise.all([p.waitForEvent('download'), button(p, 'ייצוא כל המתכונים לקובץ').click()])
+  const j = JSON.parse(readFileSync(await d.path(), 'utf8')); assert.equal(j.recipes.length, 7); assert.match(d.suggestedFilename(), /^cookbook-.*\.json$/)
 })
 
 test('an unknown recipe link explains itself', async p => { await p.goto(base + '#/r/nope'); await p.getByText('המתכון לא נמצא').waitFor() })

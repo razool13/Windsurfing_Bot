@@ -12,6 +12,8 @@ const server = await preview({ logLevel: 'warn', build: { outDir: 'node_modules/
 const base = server.resolvedUrls.local[0]
 const browser = await chromium.launch()
 
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+
 const tests = []
 const test = (name, fn, opt = {}) => tests.push({ name, fn, opt })
 const button = (p, name) => p.getByRole('button', { name, exact: true })
@@ -106,6 +108,41 @@ test('filters combine', async p => {
 test('invite link: create, then cancel', async p => {
   await p.goto(base + '#/group'); await button(p, 'יצירת קישור הזמנה').click(); await p.getByText(/\?join=/).waitFor()
   await button(p, 'ביטול הקישור').click(); await p.getByText(/\?join=/).waitFor({ state: 'detached' })
+})
+
+test('cook mode: alternatives show two timers, finishing leads to rating', async p => {
+  await openRecipe(p, 'סטייק דג בתנור עם לימון'); await p.getByRole('link', { name: 'מתחילים לבשל' }).click()
+  await button(p, 'השלב הבא').click(); await p.getByText('15:00').waitFor(); await p.getByText('25:00').waitFor()
+  await button(p, 'הפעלת הטיימר: עם עצם').click(); await p.getByText('24:5').waitFor(); await p.getByText('מצלצל רק כשהאפליקציה פתוחה').waitFor()
+  await p.reload(); await p.getByText('24:5').waitFor()
+  await p.goto(base); await p.getByRole('link', { name: /סטייק דג בתנור עם לימון.*24:5/ }).waitFor(); await p.goBack()
+  await button(p, 'סיימנו').click(); await p.getByText('איך יצא?').waitFor()
+})
+test('a timer that ends says so on any screen, until dismissed', async p => {
+  await p.clock.install(); await openRecipe(p, 'חזה עוף סו-ויד'); await p.getByRole('link', { name: 'מתחילים לבשל' }).click()
+  await button(p, 'הפעלת הטיימר').click(); await p.goto(base); await p.clock.fastForward('01:31:00')
+  await p.getByText('הזמן עבר').waitFor(); await button(p, 'סגירת הטיימר').click(); await p.getByText('הזמן עבר').waitFor({ state: 'detached' })
+})
+test('scan: review is required, doubts are marked, images go after saving', async p => {
+  await p.goto(base + '#/scan'); await p.locator('input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG })
+  await p.getByAltText('עמוד 1').waitFor(); await button(p, 'קריאת המתכון').click(); await p.getByText('קורא את העמודים').waitFor()
+  await p.getByRole('heading', { name: 'בדיקה לפני שמירה' }).waitFor({ timeout: 9000 })
+  assert.equal(await p.getByLabel('שם המתכון').inputValue(), 'כתף טלה בצלייה איטית'); assert.ok(await p.locator('.unsure').count() >= 2)
+  await p.getByText('Slow-Roasted Lamb Shoulder').waitFor(); await p.getByAltText('עמוד 1').waitFor(); await p.getByText('כמות השום מוכתמת בצילום').waitFor()
+  await button(p, 'שמירת המתכון').click(); await p.getByText('סמנו שבדקתם מול המקור').waitFor()
+  await p.getByLabel(/בדקתי את הכמויות/).check(); await button(p, 'שמירת המתכון').click(); await p.getByRole('heading', { level: 1, name: 'כתף טלה בצלייה איטית' }).waitFor()
+  await p.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('cookbook-demo')); return !s.scans.length && !Object.keys(s.files).length })
+})
+test('scan: leaving and coming back finds the result', async p => {
+  await p.goto(base + '#/scan'); await p.locator('input[type=file][multiple]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG })
+  await button(p, 'קריאת המתכון').click(); await p.getByText('קורא את העמודים').waitFor(); await p.goto(base)
+  await p.getByRole('link', { name: /סריקה מחכה לבדיקה/ }).click({ timeout: 9000 }); await button(p, 'מחיקת הסריקה').click(); await button(p, 'כן, למחוק').click()
+  await p.goto(base); await p.locator('.card').first().waitFor(); assert.equal(await p.getByText('סריקה מחכה').count(), 0)
+})
+test('scan: no more than 6 pages, and a file that is not a picture is refused', async p => {
+  await p.goto(base + '#/scan'); const f = p.locator('input[type=file][multiple]')
+  await f.setInputFiles(Array.from({ length: 7 }, (_, i) => ({ name: `${i}.png`, mimeType: 'image/png', buffer: PNG }))); await p.getByText('אפשר עד 6 תמונות').waitFor(); assert.equal(await p.locator('.pages img').count(), 6)
+  await button(p, 'הסרת עמוד 6').click(); await f.setInputFiles({ name: 'x.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('nope') }); await p.getByText('לא הצלחנו לפתוח את התמונה').waitFor()
 })
 
 test('an unknown recipe link explains itself', async p => { await p.goto(base + '#/r/nope'); await p.getByText('המתכון לא נמצא').waitFor() })

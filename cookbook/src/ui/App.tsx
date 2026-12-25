@@ -5,11 +5,14 @@ import type { Recipe, RecipeDraft } from '../domain/types'
 import { clearDrafts } from '../lib/draft'
 import { forgetDevice, loadPhoto, loadSnapshot, saveSnapshot } from '../lib/offline'
 import { AppContext, go, useRoute, type AppState } from './context'
+import { CookMode } from './CookMode'
 import { Group } from './Group'
 import { Home } from './Home'
 import { ART } from './art'
 import { blankDraft, RecipeForm } from './RecipeForm'
 import { Missing, RecipePage } from './RecipePage'
+import { ScanReview, ScanStart } from './Scan'
+import { TimerBar } from './TimerBar'
 import { JOIN_KEY, Plain, Welcome } from './Welcome'
 
 type Phase = { is: 'loading' } | { is: 'error'; text: string } | { is: 'outside'; session: Session | null; removed: boolean } | { is: 'in'; userId: string; me: Membership; recipes: Recipe[]; stale: boolean }
@@ -72,13 +75,14 @@ export function App({ api }: { api: Api }) {
   if (phase.is === 'error') return <Plain title="לא הצלחנו להתחבר"><p>{phase.text}</p><button className="btn p" onClick={() => { setPhase({ is: 'loading' }); void start() }}>ניסיון נוסף</button></Plain>
   if (phase.is === 'outside') return <Welcome key={phase.session?.userId ?? ''} api={api} session={phase.session} removed={phase.removed} onJoined={start} onSignOut={signOut} />
 
-  const [page = '', id = '', sub] = route, recipe = phase.recipes.find(r => r.id === id)
+  const [page = '', id = '', sub, n] = route, recipe = phase.recipes.find(r => r.id === id)
   const own = recipe?.ownerId === phase.userId
   const screen = () => {
     switch (page) {
       case '': return <Home />
       case 'add': return <Add />
       case 'new': return <New />
+      case 'scan': return id ? <ScanReview key={id} id={id} /> : <ScanStart />
       case 'group': return <Group onSignOut={signOut} />
       case 'r': return <RecipePage key={id + sub} id={id} rate={sub === 'rate'} />
       case 'fork': return recipe ? <Fork key={id} recipe={recipe} api={api} /> : <Missing />
@@ -90,8 +94,9 @@ export function App({ api }: { api: Api }) {
       default: return <Missing />
     }
   }
+  if (page === 'r' && sub === 'cook' && recipe) return <AppContext value={state}><CookMode recipe={recipe} step={Number(n)} /></AppContext>
   const current = ['new', 'scan', 'fork'].includes(page) ? 'add' : ['r', 'edit'].includes(page) ? '' : page
   return <AppContext value={state}><div className="shell"><nav aria-label="ראשי">{NAV.map(([p, l, d]) => <a key={p} href={`#/${p}`} aria-current={current === p ? 'page' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>{l}</a>)}</nav>
-    <main>{api.demo && <p className="banner">מצב הדגמה: הכל נשמר רק בדפדפן הזה, והסריקה מחזירה דוגמה קבועה</p>}{phase.stale && <p className="banner" role="status">אין חיבור. מוצגים המתכונים שנשמרו במכשיר</p>}{screen()}</main></div>
+    <main>{api.demo && <p className="banner">מצב הדגמה: הכל נשמר רק בדפדפן הזה, והסריקה מחזירה דוגמה קבועה</p>}<TimerBar />{phase.stale && <p className="banner" role="status">אין חיבור. מוצגים המתכונים שנשמרו במכשיר</p>}{screen()}</main></div>
     <div id="toast" role="status" className={note ? 'on' : ''}>{note}</div></AppContext>
 }

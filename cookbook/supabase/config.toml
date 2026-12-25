@@ -1,0 +1,5 @@
+project_id = "cookbook"
+
+[functions.scan]
+# The function checks the caller itself, through begin_scan.
+verify_jwt = false

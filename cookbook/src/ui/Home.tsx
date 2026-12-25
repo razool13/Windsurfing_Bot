@@ -5,6 +5,7 @@ import { CATEGORIES, METHODS, type Category, type Method, type Recipe } from '..
 import { latestDraft } from '../lib/draft'
 import { useApp } from './context'
 import { RecipeImage } from './parts'
+import { ScanLinks } from './Scan'
 
 export const average = (r: Recipe) => (r.cooks.length ? (r.cooks.reduce((a, c) => a + c.rating, 0) / r.cooks.length).toFixed(1) : '')
 const methodsOf = (r: Recipe) => [...new Set(r.steps.map(s => s.method).filter(m => m !== 'prep'))].map(m => METHODS[m]).join(' ואז ') || METHODS.prep
@@ -32,6 +33,7 @@ export function Home() {
         <select className="in" aria-label="זמן כולל" value={f.max} onChange={e => set({ max: +e.target.value })}><option value={0}>כל זמן</option>{[30, 60, 180, 360].map(m => <option key={m} value={m}>עד {formatMinutes(m)}</option>)}</select>
       </div>
       {draft && <a className="step link" href={`#/${draft.key}`}><b>יש טיוטה שלא נשמרה: {draft.draft.title || 'בלי שם'}</b><span>להמשך העריכה</span></a>}
+      <ScanLinks />
       <div className="grid">{shown.map(r => <a key={r.id} className="card" href={`#/r/${r.id}`}><RecipeImage recipe={r} /><div>
         <h2>{r.title}</h2><p className="meta"><span>{methodsOf(r)}</span>{totalMinutes(r) > 0 && <span>{formatMinutes(totalMinutes(r))}</span>}{average(r) && <span>★ {average(r)}</span>}<span>{r.ownerId === userId ? 'המתכון שלי' : `מאת ${r.ownerName}`}</span></p></div></a>)}</div>
       {!shown.length && (recipes.length ? <p>לא נמצאו מתכונים. נסו מילה אחרת או סינון אחר.</p> : <div className="stack"><p>עוד אין מתכונים. אפשר לצלם עמוד מספר בישול ולהתחיל.</p><a className="btn p" href="#/add">הוספת המתכון הראשון</a></div>)}

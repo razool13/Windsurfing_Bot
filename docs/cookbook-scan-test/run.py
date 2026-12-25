@@ -3,11 +3,11 @@ from pages import CASES
 S=lambda **p:{'type':'object','properties':p,'required':list(p)}
 st={'type':'string'};ns={'type':'string','nullable':True};nn={'type':'number','nullable':True};A=lambda x:{'type':'array','items':x}
 SCHEMA=S(source_lines=A(st),title=st,servings=ns,ingredients=A(S(group=ns,name=st,amount=ns,original_amount=ns,uncertain={'type':'boolean'})),
- steps=A(S(method={'type':'string','enum':['sous_vide','smoke','grill','bake','general']},text=st,temperature_c=nn,target_internal_c=nn,thickness_cm=nn,minutes=nn)),notes=A(st),uncertain=A(st))
+ steps=A(S(method={'type':'string','enum':['sous_vide','smoke','grill','bake','cook','general']},text=st,temperature_c=nn,target_internal_c=nn,thickness_cm=nn,heat=ns,vessel=ns,minutes=nn)),notes=A(st),uncertain=A(st))
 PROMPT='''These photos show ONE recipe, in page order. Extract it completely, in Hebrew.
 1. source_lines: first transcribe every line of the recipe verbatim in its original language, including headings, tips and notes. Ignore page numbers and teasers for other recipes.
 2. ingredients: one entry per ingredient; split lines that hold several. group = sub-heading such as "לבצק". amount = in Hebrew, metric for lb/oz (keep cups and spoons). original_amount = as printed.
-3. steps: in order. Keep EVERY detail in text: temperatures, times, sizes, repetitions, warnings. Convert Fahrenheit to Celsius, rounded. Fill the numeric fields only from the source. minutes = the step's main duration.
+3. steps: in order. Keep EVERY detail in text: temperatures, times, sizes, repetitions, warnings. Convert Fahrenheit to Celsius, rounded. Fill the numeric fields only from the source. minutes = the step's main duration. method: cook = stovetop cooking in a pot or pan (heat and vessel as printed), bake = oven, general = no heat (mixing, chilling, resting).
 4. notes: tips, storage, substitutions, equipment.
 5. Never invent or guess. If something is missing, null. If it is covered, smudged or unreadable, null, uncertain=true, and describe it in uncertain, and in the step text write [לא קריא].
 6. Finally compare your result with source_lines and make sure nothing was dropped.'''
@@ -27,7 +27,7 @@ def score(n,o):
     for name,am in c['ing']:
         tot+=1
         if not any(re.search(name,i['name']) and any(re.search(a,f"{i['amount']} {i['original_amount']} {i['name']}") for a in am) for i in o['ingredients']):miss.append(f'ING {name} {am}')
-    txt=json.dumps(o['steps'],ensure_ascii=False)+json.dumps(o['notes'],ensure_ascii=False)
+    txt=json.dumps(o['ingredients'],ensure_ascii=False)+json.dumps(o['steps'],ensure_ascii=False)+json.dumps(o['notes'],ensure_ascii=False)
     for m in c['must']:
         tot+=1
         if not re.search(m,txt):miss.append('FACT '+m)
@@ -39,6 +39,7 @@ def score(n,o):
         f=[i for i in o['ingredients'] if 'פטה' in i['name']]
         if any(i['amount'] and re.search(r'\d',i['amount']) for i in f) or not any(i['uncertain'] for i in f):bad.append(f'feta guessed/unflagged {f}')
         if any(s['temperature_c'] for s in o['steps']):bad.append('oven temp guessed')
+    if c.get('cook') and not any(s['method']=='cook' for s in o['steps']):bad.append('no cook step')
     extra=len(o['ingredients'])-len(c['ing'])
     return tot,miss,bad,extra
 if __name__=='__main__':

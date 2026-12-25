@@ -1,4 +1,4 @@
-import type { Step, Timer } from './types'
+import type { Step, Timer } from './types.ts'
 
 /** Timers inside one step are alternatives or run side by side, so the longest counts. */
 export const stepMinutes = (s: Step): number => Math.max(0, ...s.timers.map(t => t.max))

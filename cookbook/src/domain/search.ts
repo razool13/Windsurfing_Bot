@@ -1,4 +1,4 @@
-import type { Category, Method, Recipe } from './types'
+import type { Category, Method, Recipe } from './types.ts'
 import { totalMinutes } from './time'
 
 export interface Filter { q?: string; method?: Method; category?: Category; maxMinutes?: number; mineId?: string }

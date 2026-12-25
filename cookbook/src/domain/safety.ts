@@ -1,4 +1,4 @@
-import type { Category, Step } from './types'
+import type { Category, Step } from './types.ts'
 
 /** USDA FSIS safe minimum internal temperatures in °C, checked 2026-12-25:
  *  https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/safe-temperature-chart */

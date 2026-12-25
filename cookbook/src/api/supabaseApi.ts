@@ -101,6 +101,7 @@ export function createSupabaseApi(url: string, key: string): Api {
 
     uploadPhoto: b => upload('photos', b),
     photo: path => ok(db.storage.from('photos').download(path)),
+    deletePhoto: p => removeFiles('photos', [p]),
     async startScan(images) {
       const paths: string[] = []
       // Once the server was asked, a lost reply may hide a scan that is running and needs its images.

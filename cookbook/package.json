@@ -11,6 +11,8 @@
     "test:e2e": "node e2e/flow.mjs"
   },
   "dependencies": {
+    "@fontsource/assistant": "^6.0.0",
+    "@fontsource/secular-one": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

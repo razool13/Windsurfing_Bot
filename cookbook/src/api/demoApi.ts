@@ -18,7 +18,7 @@ export function createDemoApi(store: Store = localStorage, scanMs = 1500): Api {
     members: [ME, 'יואב', 'דנה', 'מיכל'].map((u, i) => ({ userId: u, name: i ? u : 'אני', role: i ? 'member' : 'admin', active: true, scanQuota: 30 })),
   })
   const read = (): State => JSON.parse(store.getItem(KEY) ?? 'null') ?? fresh()
-  const change = <T>(f: (s: State) => T): T => { const s = read(), r = f(s); store.setItem(KEY, JSON.stringify(s)); return r }
+  const change = <T>(f: (s: State) => T): T => { if (globalThis.navigator?.onLine === false) throw new ApiError('offline'); const s = read(), r = f(s); store.setItem(KEY, JSON.stringify(s)); return r }
   const own = (s: State, id: string) => { const r = s.recipes.find(x => x.id === id); if (r && r.ownerId !== ME) throw new ApiError('not_allowed'); return r }
   const put = async (b: Blob) => { const p = `${ME}/${crypto.randomUUID()}.jpg`, t = await toText(b); change(s => { s.files[p] = t }); return p }
   const file = (p: string) => { const f = read().files[p]; if (!f) throw new ApiError('unknown'); return toBlob(f) }
@@ -51,6 +51,7 @@ export function createDemoApi(store: Store = localStorage, scanMs = 1500): Api {
     revokeInvite: async code => change(s => { s.invites = s.invites.filter(i => i.code !== code) }),
     uploadPhoto: put,
     photo: async p => file(p),
+    deletePhoto: async p => change(s => { delete s.files[p] }),
     async startScan(images) {
       const imagePaths: string[] = []
       for (const b of images) imagePaths.push(await put(b))

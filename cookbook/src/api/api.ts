@@ -37,6 +37,8 @@ export interface Api {
 
   uploadPhoto(b: Blob): Promise<string>
   photo(path: string): Promise<Blob>
+  /** Best effort; never throws. */
+  deletePhoto(path: string): Promise<void>
   startScan(images: Blob[]): Promise<string>
   getScan(id: string): Promise<Scan>
   /** Scans not yet saved or discarded, newest first. */
